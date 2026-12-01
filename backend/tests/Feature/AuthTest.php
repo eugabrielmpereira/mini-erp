@@ -11,7 +11,7 @@ beforeEach(function (): void {
 it('faz login com credenciais válidas', function (): void {
     $user = User::factory()->create(['password' => 'senha-correta']);
 
-    $this->postJson('/api/login', [
+    $this->postJson('/api/v1/login', [
         'email' => $user->email,
         'password' => 'senha-correta',
     ])
@@ -26,7 +26,7 @@ it('faz login com credenciais válidas', function (): void {
 it('recusa senha errada com 422', function (): void {
     $user = User::factory()->create(['password' => 'senha-correta']);
 
-    $this->postJson('/api/login', [
+    $this->postJson('/api/v1/login', [
         'email' => $user->email,
         'password' => 'senha-errada',
     ])
@@ -37,7 +37,7 @@ it('recusa senha errada com 422', function (): void {
 });
 
 it('exige e-mail e senha', function (): void {
-    $this->postJson('/api/login', [])
+    $this->postJson('/api/v1/login', [])
         ->assertStatus(422)
         ->assertJsonValidationErrors(['email', 'password']);
 });
@@ -46,13 +46,13 @@ it('bloqueia após 5 tentativas erradas, mesmo com a senha certa', function (): 
     $user = User::factory()->create(['password' => 'senha-correta']);
 
     for ($i = 0; $i < 5; $i++) {
-        $this->postJson('/api/login', [
+        $this->postJson('/api/v1/login', [
             'email' => $user->email,
             'password' => 'senha-errada',
         ])->assertStatus(422);
     }
 
-    $this->postJson('/api/login', [
+    $this->postJson('/api/v1/login', [
         'email' => $user->email,
         'password' => 'senha-correta',
     ])->assertStatus(429);
@@ -61,14 +61,14 @@ it('bloqueia após 5 tentativas erradas, mesmo com a senha certa', function (): 
 });
 
 it('devolve 401 no /me sem login', function (): void {
-    $this->getJson('/api/me')->assertUnauthorized();
+    $this->getJson('/api/v1/me')->assertUnauthorized();
 });
 
 it('devolve o usuário e as permissões no /me', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->getJson('/api/me')
+        ->getJson('/api/v1/me')
         ->assertOk()
         ->assertJsonPath('user.id', $user->id)
         ->assertJsonPath('permissions', []);
@@ -78,7 +78,7 @@ it('faz logout', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->postJson('/api/logout')
+        ->postJson('/api/v1/logout')
         ->assertNoContent();
 
     $this->assertGuest('web');
